@@ -1,0 +1,19 @@
+.page {
+  padding: 0 4px;
+}
+
+.tabs :global(.ant-tabs-tab) {
+  color: var(--color-text-secondary);
+}
+
+.tabs :global(.ant-tabs-tab-active .ant-tabs-tab-btn) {
+  color: var(--color-primary);
+}
+
+.tabs :global(.ant-tabs-ink-bar) {
+  background: var(--color-primary);
+}
+
+.tabs :global(.ant-tabs-nav::before) {
+  border-color: var(--color-border);
+}

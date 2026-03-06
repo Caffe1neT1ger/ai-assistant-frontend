@@ -1,0 +1,54 @@
+.page {
+  padding: 24px 32px;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 32px;
+  align-items: stretch;
+}
+
+.heroText {
+  flex: 2;
+  min-width: 260px;
+}
+
+.title {
+  margin-bottom: 8px !important;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.heroActions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.heroHint {
+  flex: 1;
+  min-width: 220px;
+}
+
+.heroCard {
+  height: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  height: 100%;
+}
+

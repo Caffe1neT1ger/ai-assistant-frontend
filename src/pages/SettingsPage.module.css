@@ -1,0 +1,16 @@
+.page {
+  max-width: 560px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.form :global(.ant-form-item) {
+  margin-bottom: 16px;
+}
+
+.section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-border);
+}

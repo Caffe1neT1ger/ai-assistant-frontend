@@ -1,0 +1,151 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-bg-container);
+  border-radius: var(--radius-base);
+  overflow: hidden;
+}
+
+.wrapperSidebar {
+  background: transparent;
+  border-radius: 0;
+}
+
+.wrapperSidebar .header {
+  border-bottom-color: var(--color-border);
+  padding: 8px 0;
+}
+
+.wrapperSidebar .list {
+  padding: 4px 0;
+}
+
+.wrapperSidebar :global(.ant-spin-nested-loading) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wrapperSidebar :global(.ant-spin-container) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sectionLabel {
+  padding: 8px 12px 4px;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.list {
+  flex: 1;
+  overflow: auto;
+  padding: 8px;
+}
+
+.list :global(.ant-list-item) {
+  padding: 10px 12px;
+  border-radius: var(--radius-base);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.item:hover {
+  background: var(--color-border-secondary);
+}
+
+.itemActive {
+  background: var(--color-primary-light);
+  border-radius: var(--radius-base);
+}
+
+.itemActive:hover {
+  background: rgba(33, 160, 56, 0.2);
+}
+
+.titleWrap {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.menuBtn {
+  color: var(--color-text-secondary);
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 1rem;
+}
+
+.renameInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* Свёрнутый режим: только иконки чатов */
+.wrapperCollapsed {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.wrapperCollapsed :global(.ant-spin-nested-loading),
+.wrapperCollapsed :global(.ant-spin-container) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wrapperCollapsed .collapsedList {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+.collapsedBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border: none;
+  border-radius: var(--radius-base);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.collapsedBtn:hover {
+  background: var(--color-border-secondary);
+}
+
+.collapsedBtnActive {
+  background: var(--color-primary-light);
+}
+
+.collapsedBtnActive:hover {
+  background: rgba(33, 160, 56, 0.25);
+}

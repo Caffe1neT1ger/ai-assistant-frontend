@@ -1,0 +1,18 @@
+.wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.select {
+  min-width: 170px;
+  max-width: 230px;
+}
+
+.select :global(.ant-select-selector) {
+  border-radius: 999px !important;
+  border-color: var(--color-border-secondary) !important;
+  color: var(--color-text) !important;
+  background: var(--color-bg) !important;
+  padding-inline: 12px !important;
+}
