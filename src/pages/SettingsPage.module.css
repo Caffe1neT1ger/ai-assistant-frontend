@@ -1,16 +1,78 @@
 .page {
-  max-width: 560px;
+  max-width: 1200px;
   flex: 1;
   min-height: 0;
+  margin: 0 auto;
+  padding: 24px 32px 32px;
   overflow: auto;
+  background: var(--color-bg-container);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.form {
+  max-width: 900px;
 }
 
 .form :global(.ant-form-item) {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .section {
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-secondary);
+}
+
+.form :global(.ant-input),
+.form :global(.ant-select-selector),
+.form :global(.ant-slider-track),
+.form :global(.ant-radio-wrapper) {
+  border-radius: var(--radius-base);
+}
+
+.form :global(.ant-select-selector) {
+  border-color: var(--color-border);
+  background: var(--color-bg-container);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.form :global(.ant-select-selector:hover),
+.form :global(.ant-select-open .ant-select-selector) {
+  border-color: var(--color-primary);
+  box-shadow: none;
+  background: var(--color-bg-elevated);
+}
+
+.form :global(.ant-select-dropdown) {
+  border-radius: var(--radius-base);
+  background: var(--color-bg-elevated);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+}
+
+.form :global(.ant-select-item-option) {
+  padding: 6px 12px;
+}
+
+.form :global(.ant-select-item-option-active),
+.form :global(.ant-select-item-option-selected) {
+  background: var(--color-primary-light);
+  color: var(--color-text);
+}
+
+.form :global(.ant-btn-primary) {
+  min-width: 120px;
+  border-radius: 999px;
+}
+
+.form :global(.ant-slider-rail) {
+  background: var(--color-border-secondary);
+}
+
+.form :global(.ant-slider-track) {
+  background: var(--color-primary);
+}
+
+.form :global(.ant-slider-handle::after) {
+  box-shadow: 0 0 0 2px var(--color-primary);
 }

@@ -315,10 +315,13 @@ export function ChatSettingsModal({
         label: agent.name,
         children: (
           <div key={agent.id}>
-            <Form.Item label="Системный промпт (переопределение)">
+            <Form.Item
+              label="Системный промпт (дополнение)"
+              extra="Дополнение к базовому системному промпту агента, а не его полная замена. Базовый промпт задаётся в конфигурации агента."
+            >
               <Input.TextArea
                 rows={3}
-                placeholder="Переопределить системный промпт для этого агента"
+                placeholder="Дополнительные инструкции к системному промпту агента"
                 value={opts.system_prompt ?? ''}
                 onChange={(e) => updateAgentOption(agent.id, 'system_prompt', e.target.value || '')}
               />

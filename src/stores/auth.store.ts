@@ -8,43 +8,34 @@ export interface User {
   role: string;
 }
 
+const API_BASE = () => import.meta.env.VITE_API_URL || '';
+
 interface AuthState {
   user: User | null;
-  accessToken: string | null;
-  refreshToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name?: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
+  refreshSession: () => Promise<boolean>;
   updateProfile: (patch: { name?: string | null }) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
-  accessToken: localStorage.getItem('accessToken'),
-  refreshToken: localStorage.getItem('refreshToken'),
-  isAuthenticated: !!localStorage.getItem('accessToken'),
-  // При наличии токена при старте считаем, что идёт инициализация auth (checkAuth)
-  isLoading: !!localStorage.getItem('accessToken'),
+  isAuthenticated: false,
+  isLoading: true,
 
   login: async (email, password) => {
     set({ isLoading: true });
     try {
-      const { data } = await api.post<{
-        access_token: string;
-        refresh_token: string;
-        token_type: string;
-        user?: { id: string; email: string; name?: string; role?: string };
-      }>('/api/v1/auth/login', { email, password });
-      const access = data.access_token;
-      const refresh = data.refresh_token;
-      localStorage.setItem('accessToken', access);
-      localStorage.setItem('refreshToken', refresh);
+      await api.post<{ token_type: string; expires_in: number }>(
+        '/api/v1/auth/login',
+        { email, password }
+      );
+      set({ isAuthenticated: true });
       let user: User | null = null;
-      // Backend сейчас отдаёт только токены, поэтому сразу после логина
-      // дополнительно запрашиваем профиль, чтобы получить актуальную роль (в т.ч. admin).
       try {
         const me = await api.get<{ id: string; email: string; name?: string; role?: string }>(
           '/api/v1/users/me'
@@ -58,15 +49,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } catch {
         user = { id: '', email, role: 'user' };
       }
-      set({
-        accessToken: access,
-        refreshToken: refresh,
-        user,
-        isAuthenticated: true,
-        isLoading: false,
-      });
-    } finally {
+      set({ user, isLoading: false });
+    } catch (e) {
       set({ isLoading: false });
+      throw e;
     }
   },
 
@@ -80,41 +66,54 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  logout: () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    set({
-      user: null,
-      accessToken: null,
-      refreshToken: null,
-      isAuthenticated: false,
-    });
+  logout: async () => {
+    set({ user: null, isAuthenticated: false });
+    try {
+      await api.post('/api/v1/auth/logout');
+    } catch {
+      // cookie cleared on client anyway; ignore network errors
+    }
+  },
+
+  refreshSession: async () => {
+    try {
+      const res = await fetch(API_BASE() + '/api/v1/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) return false;
+      await res.json();
+      return true;
+    } catch {
+      return false;
+    }
   },
 
   checkAuth: async () => {
-    const token = localStorage.getItem('accessToken');
-    if (!token) {
-      set({ isAuthenticated: false, user: null });
-      return;
-    }
     set({ isLoading: true });
     try {
-      const { data } = await api.get<{ id: string; email: string; name?: string; role?: string }>(
+      const refreshed = await get().refreshSession();
+      if (!refreshed) {
+        set({ isAuthenticated: false, user: null, isLoading: false });
+        return;
+      }
+      const me = await api.get<{ id: string; email: string; name?: string; role?: string }>(
         '/api/v1/users/me'
       );
       set({
         user: {
-          id: data.id,
-          email: data.email,
-          name: data.name,
-          role: data.role || 'user',
+          id: me.data.id,
+          email: me.data.email,
+          name: me.data.name,
+          role: me.data.role || 'user',
         },
         isAuthenticated: true,
         isLoading: false,
       });
     } catch {
-      get().logout();
-      set({ isLoading: false });
+      set({ user: null, isAuthenticated: false, isLoading: false });
     }
   },
 

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api } from '@/api/client';
+import { streamChatMessage } from '@/api/streaming';
 
 export interface Session {
   id: string;
@@ -136,16 +137,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
         created_at: m.created_at,
         metadata: m.metadata ?? undefined,
       }));
+      // На всякий случай гарантируем сортировку по времени на клиенте
+      items.sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
       set((s) => {
-        const existing = s.messagesBySession[sessionId] ?? [];
-        // Сохраняем временные пользовательские сообщения, пока ответ ещё в процессе
-        const tempUserMessages = existing.filter(
-          (m) => m.role === 'user' && m.id.startsWith('temp-user-')
-        );
         return {
           messagesBySession: {
             ...s.messagesBySession,
-            [sessionId]: [...items, ...tempUserMessages],
+            // При явной подгрузке истории полагаемся на сервер как на источник правды
+            [sessionId]: items,
           },
           messagesTotalBySession: { ...s.messagesTotalBySession, [sessionId]: data.total },
           isLoadingMessages: false,
@@ -236,100 +238,79 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
 
     const controller = new AbortController();
+    const assistantId = `stream-${Date.now()}`;
+    const assistantCreatedAt = new Date().toISOString();
+    // Placeholder сообщение сразу — без мерцания при появлении первого чанка (план 1.5)
+    const placeholderAssistant: Message = {
+      id: assistantId,
+      session_id: sessionId,
+      role: 'assistant',
+      content: '',
+      created_at: assistantCreatedAt,
+    };
     set((s) => ({
       streamingControllersBySession: {
         ...s.streamingControllersBySession,
         [sessionId]: controller,
       },
+      messagesBySession: {
+        ...s.messagesBySession,
+        [sessionId]: [...(s.messagesBySession[sessionId] ?? []), placeholderAssistant],
+      },
+      messagesTotalBySession: {
+        ...s.messagesTotalBySession,
+        [sessionId]: (s.messagesTotalBySession[sessionId] ?? 0) + 1,
+      },
     }));
 
+    const upsertAssistant = (content: string) => {
+      set((s) => {
+        const list = s.messagesBySession[sessionId] ?? [];
+        const existingIndex = list.findIndex((m) => m.id === assistantId);
+        const nextList =
+          existingIndex === -1
+            ? [
+                ...list,
+                {
+                  id: assistantId,
+                  session_id: sessionId,
+                  role: 'assistant' as const,
+                  content,
+                  created_at: assistantCreatedAt,
+                },
+              ]
+            : list.map((m, idx) =>
+                idx === existingIndex ? { ...m, content } : m
+              );
+        return {
+          messagesBySession: {
+            ...s.messagesBySession,
+            [sessionId]: nextList,
+          },
+          messagesTotalBySession: {
+            ...s.messagesTotalBySession,
+            [sessionId]:
+              existingIndex === -1
+                ? (s.messagesTotalBySession[sessionId] ?? 0) + 1
+                : s.messagesTotalBySession[sessionId] ?? 0,
+          },
+        };
+      });
+    };
+
     try {
-      const API_BASE = (import.meta as any).env.VITE_API_URL || '';
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_BASE}/api/v1/chat/messages/stream`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
+      await streamChatMessage(
+        {
           session_id: sessionId,
           message: trimmed,
-          agent_id: agentId || undefined,
+          agent_id: agentId ?? undefined,
           options: options ?? undefined,
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok || !response.body) {
-        throw new Error('Streaming request failed');
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-      let assistantContent = '';
-      const assistantId = `stream-${Date.now()}`;
-      const assistantCreatedAt = new Date().toISOString();
-
-      const upsertAssistant = (content: string) => {
-        set((s) => {
-          const list = s.messagesBySession[sessionId] ?? [];
-          const existingIndex = list.findIndex((m) => m.id === assistantId);
-          let nextList: Message[];
-          if (existingIndex === -1) {
-            const assistant: Message = {
-              id: assistantId,
-              session_id: sessionId,
-              role: 'assistant',
-              content,
-              created_at: assistantCreatedAt,
-            };
-            nextList = [...list, assistant];
-          } else {
-            nextList = list.map((m, idx) =>
-              idx === existingIndex ? { ...m, content } : m
-            );
-          }
-          return {
-            messagesBySession: {
-              ...s.messagesBySession,
-              [sessionId]: nextList,
-            },
-            messagesTotalBySession: {
-              ...s.messagesTotalBySession,
-              [sessionId]:
-                existingIndex === -1
-                  ? (s.messagesTotalBySession[sessionId] ?? 0) + 1
-                  : s.messagesTotalBySession[sessionId] ?? 0,
-            },
-          };
-        });
-      };
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const frames = buffer.split('\n\n');
-        buffer = frames.pop() ?? '';
-        for (const frame of frames) {
-          const lines = frame.split('\n');
-          const dataLine = lines.find((l) => l.startsWith('data: '));
-          if (!dataLine) continue;
-          try {
-            const payload = JSON.parse(dataLine.slice(6).trim()) as {
-              content?: string;
-              done?: boolean;
-            };
-            if (payload.content) {
-              assistantContent += payload.content;
-              upsertAssistant(assistantContent);
-            }
-          } catch {
-            // ignore malformed frame
-          }
+        },
+        {
+          signal: controller.signal,
+          onChunk: upsertAssistant,
         }
-      }
+      );
     } catch {
       // ignore, пользователь уже видит своё сообщение
     } finally {

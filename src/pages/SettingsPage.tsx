@@ -20,10 +20,6 @@ const labels = {
     language: 'Язык интерфейса',
     langRu: 'Русский',
     langEn: 'English',
-    defaults: 'Настройки по умолчанию',
-    defaultsHint: 'Применяются к новым чатам и при открытии настроек чата.',
-    contextSize: 'Размер контекста (сообщений)',
-    streaming: 'Потоковый вывод',
     fontSize: 'Размер шрифта',
     startPage: 'Страница запуска',
     startHome: 'Домашняя страница',
@@ -43,10 +39,6 @@ const labels = {
     language: 'Interface language',
     langRu: 'Russian',
     langEn: 'English',
-    defaults: 'Default settings',
-    defaultsHint: 'Applied to new chats and when opening chat settings.',
-    contextSize: 'Context size (messages)',
-    streaming: 'Streaming output',
     fontSize: 'Font size',
     startPage: 'Startup page',
     startHome: 'Home page',
@@ -58,12 +50,10 @@ export function SettingsPage() {
   const {
     theme,
     lang,
-    defaultChatSettings,
     fontSize,
     startPage,
     setTheme,
     setLang,
-    setDefaultChatSettings,
     setFontSize,
     setStartPage,
   } = useAppSettingsStore();
@@ -167,30 +157,6 @@ export function SettingsPage() {
             <Radio value="last_session">{t.startLastSession}</Radio>
           </Radio.Group>
         </Form.Item>
-
-        <div className={styles.section}>
-          <Typography.Text strong style={{ color: 'var(--color-text)', display: 'block', marginBottom: 4 }}>
-            {t.defaults}
-          </Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 13, display: 'block', marginBottom: 12 }}>
-            {t.defaultsHint}
-          </Typography.Text>
-          <Form.Item label={t.contextSize}>
-            <InputNumber
-              min={1}
-              max={100}
-              value={defaultChatSettings.context_size}
-              onChange={(v) => v != null && setDefaultChatSettings({ context_size: v })}
-              style={{ width: 120 }}
-            />
-          </Form.Item>
-          <Form.Item label={t.streaming}>
-            <Switch
-              checked={defaultChatSettings.streaming}
-              onChange={(v) => setDefaultChatSettings({ streaming: v })}
-            />
-          </Form.Item>
-        </div>
       </Form>
     </div>
   );

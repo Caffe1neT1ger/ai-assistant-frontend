@@ -1,18 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Spin, Typography } from 'antd';
-import { UserOutlined, RobotOutlined } from '@ant-design/icons';
+import { useState } from 'react';
+import { Button, Spin, Typography, message } from 'antd';
+import { UserOutlined, RobotOutlined, CopyOutlined } from '@ant-design/icons';
 import type { Message } from '@/stores/chat.store';
 import { formatMessageDate } from '@/utils/dateFormat';
+import { ThinkingIndicator } from '@/shared/ui/ThinkingIndicator';
 import { MessageContent } from './MessageContent';
 import styles from './MessageList.module.css';
-
-const THINKING_PHRASES = [
-  'Думает…',
-  'Анализирует запрос…',
-  'Читает данные…',
-  'Формирует ответ…',
-  'Обрабатывает…',
-];
 
 interface MessageListProps {
   messages: Message[];
@@ -27,15 +20,20 @@ export function MessageList({
   isSending,
   agentNames = {},
 }: MessageListProps) {
-  const [thinkingIndex, setThinkingIndex] = useState(0);
+  const [copyingId, setCopyingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isSending) return;
-    const t = setInterval(() => {
-      setThinkingIndex((i) => (i + 1) % THINKING_PHRASES.length);
-    }, 2500);
-    return () => clearInterval(t);
-  }, [isSending]);
+  const handleCopy = async (msg: Message) => {
+    if (!msg.content) return;
+    setCopyingId(msg.id);
+    try {
+      await navigator.clipboard.writeText(msg.content);
+      message.success('Ответ скопирован');
+    } catch {
+      message.error('Не удалось скопировать');
+    } finally {
+      setCopyingId(null);
+    }
+  };
 
   const getAgentLabel = (msg: Message) => {
     if (msg.role !== 'assistant' || !msg.metadata) return null;
@@ -71,10 +69,18 @@ export function MessageList({
       </div>
     );
   }
+  const lastMsg = messages[messages.length - 1];
+  const lastIsStreamingPlaceholder =
+    isSending &&
+    lastMsg?.role === 'assistant' &&
+    lastMsg.id.startsWith('stream-') &&
+    !lastMsg.content;
+
   return (
     <div className={styles.wrapper}>
       {messages.map((msg) => {
         const isAssistant = msg.role === 'assistant';
+        const isStreamingEmpty = isSending && isAssistant && msg.id.startsWith('stream-') && !msg.content;
         const agentLabel = isAssistant ? getAgentLabel(msg) : null;
         const timeLabel = formatMessageDate(msg.created_at);
         return (
@@ -99,8 +105,26 @@ export function MessageList({
                     <span className={styles.metaTime}>{timeLabel}</span>
                   </div>
                   <div className={styles.separator} />
-                  <MessageContent content={msg.content} />
-                  <div className={styles.separator} />
+                  {isStreamingEmpty ? (
+                    <ThinkingIndicator />
+                  ) : (
+                    <MessageContent content={msg.content} />
+                  )}
+                  {!isStreamingEmpty && msg.content && (
+                    <div className={styles.actionsRow}>
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<CopyOutlined />}
+                        loading={copyingId === msg.id}
+                        onClick={() => handleCopy(msg)}
+                        className={styles.copyBtn}
+                      >
+                        Скопировать ответ
+                      </Button>
+                    </div>
+                  )}
+                  {!isStreamingEmpty && <div className={styles.separator} />}
                 </>
               ) : (
                 <>
@@ -117,15 +141,13 @@ export function MessageList({
           </div>
         );
       })}
-      {isSending && (
-        <div className={styles.bubbleAssistant}>
+      {isSending && !lastIsStreamingPlaceholder && (
+        <div className={`${styles.bubbleAssistant} ${styles.thinkingBubble}`}>
           <div className={styles.avatar}>
             <RobotOutlined style={{ color: 'var(--color-primary)' }} />
           </div>
           <div className={styles.content}>
-            <Typography.Text className={styles.thinkingText} type="secondary">
-              {THINKING_PHRASES[thinkingIndex]}
-            </Typography.Text>
+            <ThinkingIndicator />
           </div>
         </div>
       )}

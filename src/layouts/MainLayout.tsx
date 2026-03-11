@@ -14,7 +14,8 @@ import {
 import { useAuthStore } from '@/stores/auth.store';
 import { useChatStore } from '@/stores/chat.store';
 import { useAppSettingsStore } from '@/stores/appSettings.store';
-import { SessionList } from '@/components/chat/SessionList';
+import { SessionList } from '@/features/chat';
+import { Logo } from '@/shared/ui/Logo';
 import type { MenuProps } from 'antd';
 import styles from './MainLayout.module.css';
 
@@ -31,11 +32,13 @@ const headerStyle: React.CSSProperties = {
 
 export function MainLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(280);
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
   const { fetchSessions, createSession, updateSessionSettings, selectSession } = useChatStore();
   const defaultChatSettings = useAppSettingsStore((s) => s.defaultChatSettings);
+  const startPage = useAppSettingsStore((s) => s.startPage);
 
   const handleNewChat = async () => {
     const session = await createSession();
@@ -56,6 +59,20 @@ export function MainLayout() {
     if (isPageWithSessionsSidebar) fetchSessions();
   }, [isPageWithSessionsSidebar, fetchSessions]);
 
+  useEffect(() => {
+    const updateSidebarWidth = () => {
+      if (typeof window === 'undefined') return;
+      const w = window.innerWidth;
+      // Боковое меню занимает около 18% ширины экрана,
+      // но не меньше 280px и не больше 560px (в 2 раза больше текущей ширины).
+      const next = Math.round(Math.min(560, Math.max(280, w * 0.18)));
+      setSidebarWidth(next);
+    };
+    updateSidebarWidth();
+    window.addEventListener('resize', updateSidebarWidth);
+    return () => window.removeEventListener('resize', updateSidebarWidth);
+  }, []);
+
   const userMenuItems: MenuProps['items'] = [
     { key: '/settings', icon: <SettingOutlined />, label: 'Настройки' },
     { key: 'logout', icon: <LogoutOutlined />, label: 'Выйти', danger: true },
@@ -64,7 +81,8 @@ export function MainLayout() {
   return (
     <Layout style={{ height: '100vh', overflow: 'hidden', display: 'flex' }}>
       <Sider
-        width={280}
+        breakpoint="lg"
+        width={collapsed ? 64 : sidebarWidth}
         collapsedWidth={64}
         collapsed={collapsed}
         style={{ background: 'transparent' }}
@@ -72,8 +90,10 @@ export function MainLayout() {
       >
         <div className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}>
           <div className={styles.sidebarHeader}>
-            <span className={styles.logoText}>AI Agent</span>
-            <span className={styles.logoIcon}>AI</span>
+            <Logo
+              collapsed={collapsed}
+              onClick={() => navigate(startPage === 'home' ? '/home' : '/chat')}
+            />
           </div>
           <div className={styles.sidebarBody}>
             {isPageWithSessionsSidebar && (

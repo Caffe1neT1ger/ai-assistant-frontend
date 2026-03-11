@@ -140,14 +140,14 @@
 
 .footerBtnPrimary {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-default-white);
   justify-content: center;
   margin-bottom: 4px;
 }
 
 .footerBtnPrimary:hover {
   background: var(--color-primary-hover);
-  color: #fff;
+  color: var(--color-default-white);
 }
 
 .version {

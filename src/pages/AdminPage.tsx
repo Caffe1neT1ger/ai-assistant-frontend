@@ -1,8 +1,10 @@
 import { Tabs, Typography } from 'antd';
-import { AdminAgentsTab } from '@/components/admin/AdminAgentsTab';
-import { AdminAuditTab } from '@/components/admin/AdminAuditTab';
-import { AdminRoutingRulesTab } from '@/components/admin/AdminRoutingRulesTab';
-import { AdminUsersTab } from '@/components/admin/AdminUsersTab';
+import {
+  AdminAgentsTab,
+  AdminAuditTab,
+  AdminRoutingRulesTab,
+  AdminUsersTab,
+} from '@/features/admin';
 import styles from './AdminPage.module.css';
 
 export function AdminPage() {

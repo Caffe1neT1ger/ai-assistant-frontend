@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { ProtectedRoute } from '@/shared/ui/ProtectedRoute';
 import { MainLayout } from '@/layouts/MainLayout';
 import { useAuthStore } from '@/stores/auth.store';
 import { useAppSettingsStore } from '@/stores/appSettings.store';

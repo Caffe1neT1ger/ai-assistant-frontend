@@ -41,7 +41,7 @@
 }
 
 .codeBlock {
-  background: var(--color-bg-elevated, #1e1e1e);
+  background: var(--color-bg-elevated);
   color: var(--color-text);
   padding: 12px 16px;
   border-radius: var(--radius-base);

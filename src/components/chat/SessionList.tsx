@@ -46,6 +46,7 @@ export function SessionList({
     updateSessionTitle,
     toggleSessionFavorite,
     updateSessionSettings,
+    sendingBySession,
   } = useChatStore();
   const defaultChatSettings = useAppSettingsStore((s) => s.defaultChatSettings);
 
@@ -78,7 +79,8 @@ export function SessionList({
 
   const submitRename = async () => {
     if (!renamingSession || !renameValue.trim()) return;
-    await updateSessionTitle(renamingSession.id, renameValue.trim());
+    const next = renameValue.trim().slice(0, 150);
+    await updateSessionTitle(renamingSession.id, next);
     setRenameModalOpen(false);
     setRenamingSession(null);
   };
@@ -97,6 +99,7 @@ export function SessionList({
   };
 
   const renderSessionItem = (item: Session) => {
+    const isSending = !!sendingBySession[item.id];
     const menuItems: MenuProps['items'] = [
       {
         key: 'rename',
@@ -160,6 +163,9 @@ export function SessionList({
               >
                 {item.title || 'Без названия'}
               </Typography.Text>
+              {isSending && (
+                <span className={styles.sendingBadge}>идёт ответ…</span>
+              )}
             </div>
           }
           description={

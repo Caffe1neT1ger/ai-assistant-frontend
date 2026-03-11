@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Switch, Typography } from 'antd';
+import { Button, Dropdown, Switch, Typography } from 'antd';
 import { SettingOutlined, MessageOutlined } from '@ant-design/icons';
 import { useChatStore } from '@/stores/chat.store';
 import { useAgentsStore } from '@/stores/agents.store';
-import { MessageList } from '@/components/chat/MessageList';
-import { ChatInput } from '@/components/chat/ChatInput';
-import { AgentSelector } from '@/components/chat/AgentSelector';
-import { ChatSettingsModal, getAgentOptionsForSend } from '@/components/chat/ChatSettingsModal';
+import {
+  MessageList,
+  ChatInput,
+  AgentSelector,
+  ChatSettingsModal,
+  getAgentOptionsForSend,
+} from '@/features/chat';
 import styles from './ChatPage.module.css';
 
 export function ChatPage() {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
+  const PROJECT_TITLE = 'AI Agent';
   const {
     currentSessionId,
+    sessions,
     messagesBySession,
     sessionSettingsBySession,
     isLoadingMessages,
@@ -26,6 +31,9 @@ export function ChatPage() {
     sendMessage,
     cancelStreaming,
   } = useChatStore();
+  const currentSession = currentSessionId
+    ? sessions.find((s) => s.id === currentSessionId)
+    : null;
   const { items: agents } = useAgentsStore();
   const agentNames = Object.fromEntries(agents.map((a) => [a.id, a.name]));
   const messagesScrollRef = useRef<HTMLDivElement | null>(null);
@@ -49,6 +57,21 @@ export function ChatPage() {
       fetchSessionSettings(currentSessionId);
     }
   }, [currentSessionId, fetchMessages, fetchSessionSettings]);
+
+  // Заголовок вкладки: название чата + проект или только проект (план 1.3)
+  useEffect(() => {
+    const title = currentSession?.title
+      ? `${currentSession.title} | ${PROJECT_TITLE}`
+      : PROJECT_TITLE;
+    document.title = title;
+    return () => {
+      document.title = PROJECT_TITLE;
+    };
+  }, [currentSession?.title, currentSessionId]);
+
+  // Ранее здесь автоматически отменялся стрим при смене чата / уходе со страницы.
+  // По новым требованиям запросы не должны отменяться при переключениях,
+  // поэтому автокансел отключён; управление только через кнопку «Стоп».
 
   const messages = currentSessionId ? messagesBySession[currentSessionId] ?? [] : [];
   const sessionSettings = currentSessionId
@@ -108,14 +131,26 @@ export function ChatPage() {
                   />
                   <span>Потоковый вывод</span>
                 </label>
-                <Button
-                  type="text"
-                  icon={<SettingOutlined />}
-                  onClick={() => setSettingsModalOpen(true)}
-                  className={styles.settingsBtn}
+                <Dropdown
+                  menu={{
+                    items: [
+                      {
+                        key: 'settings',
+                        icon: <SettingOutlined />,
+                        label: 'Настройки чата',
+                        onClick: () => setSettingsModalOpen(true),
+                      },
+                    ],
+                  }}
+                  trigger={['click']}
                 >
-                  Настройки чата
-                </Button>
+                  <Button
+                    type="text"
+                    icon={<SettingOutlined />}
+                    className={styles.settingsBtn}
+                    title="Ещё"
+                  />
+                </Dropdown>
               </div>
             </div>
           </div>

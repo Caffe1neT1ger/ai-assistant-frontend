@@ -1,4 +1,4 @@
-import { Button, Dropdown, message, Modal, Space, Tag, Typography } from 'antd';
+import { Button, Dropdown, message, Modal, Space, Tag, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   CheckCircleOutlined,
@@ -7,11 +7,13 @@ import {
   EllipsisOutlined,
   PlusOutlined,
   StopOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { useEffect, useState } from 'react';
 import type { TableColumnsType } from 'antd';
 import type { AdminAgent } from '@/stores/admin.store';
 import { useAdminStore } from '@/stores/admin.store';
+import { api } from '@/api/client';
 import { AgentFormModal } from './AgentFormModal';
 import { ResizableTable } from './ResizableTable';
 
@@ -28,6 +30,27 @@ export function AdminAgentsTab() {
   } = useAdminStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<AdminAgent | null>(null);
+  const [healthCheckingId, setHealthCheckingId] = useState<string | null>(null);
+
+  const handleHealthCheck = async (agentId: string) => {
+    setHealthCheckingId(agentId);
+    try {
+      const { data } = await api.get<{ status: string; message?: string }>(
+        `/api/v1/agents/${agentId}/health`
+      );
+      const ok = data?.status === 'ok' || data?.status === 'healthy';
+      if (ok) {
+        message.success(`Агент ${agentId}: доступен`);
+      } else {
+        message.warning(`Агент ${agentId}: ${data?.message ?? data?.status ?? 'нет ответа'}`);
+      }
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { detail?: string } } };
+      message.error(`Агент ${agentId}: ${err?.response?.data?.detail ?? 'недоступен'}`);
+    } finally {
+      setHealthCheckingId(null);
+    }
+  };
 
   useEffect(() => {
     fetchAgents();
@@ -163,6 +186,24 @@ export function AdminAgentsTab() {
         ) : (
           <Tag color="default">Выключен</Tag>
         ),
+    },
+    {
+      title: 'Health',
+      key: 'health',
+      width: 100,
+      render: (_: unknown, r: AdminAgent) => (
+        <Tooltip title="Проверить доступность агента">
+          <Button
+            type="text"
+            size="small"
+            icon={<ThunderboltOutlined />}
+            loading={healthCheckingId === r.id}
+            onClick={() => handleHealthCheck(r.agent_id)}
+          >
+            Проверить
+          </Button>
+        </Tooltip>
+      ),
     },
     {
       title: 'Защита',

@@ -6,9 +6,9 @@ import type { ThemeConfig } from 'antd';
  */
 export const antdTheme: ThemeConfig = {
   token: {
-    colorPrimary: '#21a038',
-    colorPrimaryHover: '#1d8b31',
-    colorPrimaryActive: '#19752a',
+    colorPrimary: 'var(--color-primary)',
+    colorPrimaryHover: 'var(--color-primary-hover)',
+    colorPrimaryActive: 'var(--color-primary-active)',
     borderRadius: 8,
     fontFamily: 'var(--font-family)',
     fontSize: 14,
