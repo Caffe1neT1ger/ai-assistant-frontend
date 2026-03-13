@@ -169,7 +169,8 @@ export const useAdminStore = create<AdminState>((set) => ({
     const payload: Record<string, unknown> = {};
     if (body.name != null) payload.name = body.name;
     if (body.description != null) payload.description = body.description;
-    if (body.type != null) payload.agent_type = body.type;
+    const agentType = body.type ?? (body as { agent_type?: string }).agent_type;
+    if (agentType != null) payload.agent_type = agentType;
     if (body.is_enabled != null) payload.is_enabled = body.is_enabled;
     if (body.is_protected != null) payload.is_protected = body.is_protected;
     if (body.category != null) payload.category = body.category;

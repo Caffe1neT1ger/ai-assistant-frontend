@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { message } from 'antd';
 import { api } from '@/api/client';
 import { streamChatMessage } from '@/api/streaming';
 
@@ -98,21 +99,30 @@ export const useChatStore = create<ChatState>((set, get) => ({
         sessionsTotal: data.total,
         isLoadingSessions: false,
       });
-    } catch {
+    } catch (e: unknown) {
       set({ isLoadingSessions: false });
+      const err = e as { response?: { data?: { detail?: string } } };
+      message.error(err.response?.data?.detail ?? 'Не удалось загрузить список чатов.');
     }
   },
 
   createSession: async (title = 'Новая сессия') => {
-    const { data } = await api.post<Session>('/api/v1/chat/sessions', { title });
-    set((s) => ({
-      sessions: [data, ...s.sessions],
-      sessionsTotal: s.sessionsTotal + 1,
-      currentSessionId: data.id,
-      messagesBySession: { ...s.messagesBySession, [data.id]: [] },
-      messagesTotalBySession: { ...s.messagesTotalBySession, [data.id]: 0 },
-    }));
-    return data;
+    try {
+      const { data } = await api.post<Session>('/api/v1/chat/sessions', { title });
+      set((s) => ({
+        sessions: [data, ...s.sessions],
+        sessionsTotal: s.sessionsTotal + 1,
+        currentSessionId: data.id,
+        messagesBySession: { ...s.messagesBySession, [data.id]: [] },
+        messagesTotalBySession: { ...s.messagesTotalBySession, [data.id]: 0 },
+      }));
+      message.success('Создан новый чат.');
+      return data;
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { detail?: string } } };
+      message.error(err.response?.data?.detail ?? 'Не удалось создать чат.');
+      throw e;
+    }
   },
 
   selectSession: (id) => set({ currentSessionId: id }),
@@ -153,8 +163,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
           isLoadingMessages: false,
         };
       });
-    } catch {
+    } catch (e: unknown) {
       set({ isLoadingMessages: false });
+      const err = e as { response?: { data?: { detail?: string } } };
+      message.error(err.response?.data?.detail ?? 'Не удалось загрузить сообщения чата.');
     }
   },
 
@@ -229,10 +241,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
             },
           };
         });
-      } catch {
+      } catch (e: unknown) {
         set((s) => ({
           sendingBySession: { ...s.sendingBySession, [sessionId]: false },
         }));
+        const err = e as { response?: { data?: { detail?: string } } };
+        message.error(
+          err.response?.data?.detail ??
+            'Не удалось отправить сообщение. Попробуйте ещё раз.'
+        );
       }
       return;
     }
@@ -311,8 +328,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
           onChunk: upsertAssistant,
         }
       );
-    } catch {
-      // ignore, пользователь уже видит своё сообщение
+    } catch (e: unknown) {
+      message.error('Ошибка при потоковой генерации ответа. Попробуйте ещё раз.');
     } finally {
       set((s) => ({
         sendingBySession: { ...s.sendingBySession, [sessionId]: false },
@@ -326,46 +343,68 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   deleteSession: async (sessionId) => {
-    await api.delete(`/api/v1/chat/sessions/${sessionId}`);
-    const { currentSessionId } = get();
-    set((s) => ({
-      sessions: s.sessions.filter((x) => x.id !== sessionId),
-      sessionsTotal: Math.max(0, s.sessionsTotal - 1),
-      currentSessionId: currentSessionId === sessionId ? null : currentSessionId,
-      messagesBySession: (() => {
-        const next = { ...s.messagesBySession };
-        delete next[sessionId];
-        return next;
-      })(),
-      messagesTotalBySession: (() => {
-        const next = { ...s.messagesTotalBySession };
-        delete next[sessionId];
-        return next;
-      })(),
-      sendingBySession: (() => {
-        const next = { ...s.sendingBySession };
-        delete next[sessionId];
-        return next;
-      })(),
-    }));
+    try {
+      await api.delete(`/api/v1/chat/sessions/${sessionId}`);
+      const { currentSessionId } = get();
+      set((s) => ({
+        sessions: s.sessions.filter((x) => x.id !== sessionId),
+        sessionsTotal: Math.max(0, s.sessionsTotal - 1),
+        currentSessionId: currentSessionId === sessionId ? null : currentSessionId,
+        messagesBySession: (() => {
+          const next = { ...s.messagesBySession };
+          delete next[sessionId];
+          return next;
+        })(),
+        messagesTotalBySession: (() => {
+          const next = { ...s.messagesTotalBySession };
+          delete next[sessionId];
+          return next;
+        })(),
+        sendingBySession: (() => {
+          const next = { ...s.sendingBySession };
+          delete next[sessionId];
+          return next;
+        })(),
+      }));
+      message.success('Чат удалён.');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { detail?: string } } };
+      message.error(err.response?.data?.detail ?? 'Не удалось удалить чат.');
+    }
   },
 
   updateSessionTitle: async (sessionId, title) => {
-    const { data } = await api.patch<Session>(`/api/v1/chat/sessions/${sessionId}`, { title });
-    set((s) => ({
-      sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, ...data } : x)),
-    }));
+    try {
+      const { data } = await api.patch<Session>(`/api/v1/chat/sessions/${sessionId}`, {
+        title,
+      });
+      set((s) => ({
+        sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, ...data } : x)),
+      }));
+      message.success('Название чата обновлено.');
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { detail?: string } } };
+      message.error(err.response?.data?.detail ?? 'Не удалось обновить название чата.');
+    }
   },
 
   toggleSessionFavorite: async (sessionId) => {
-    const session = get().sessions.find((x) => x.id === sessionId);
-    const is_favorite = !session?.is_favorite;
-    const { data } = await api.patch<Session>(`/api/v1/chat/sessions/${sessionId}`, {
-      is_favorite,
-    });
-    set((s) => ({
-      sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, ...data } : x)),
-    }));
+    try {
+      const session = get().sessions.find((x) => x.id === sessionId);
+      const is_favorite = !session?.is_favorite;
+      const { data } = await api.patch<Session>(`/api/v1/chat/sessions/${sessionId}`, {
+        is_favorite,
+      });
+      set((s) => ({
+        sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, ...data } : x)),
+      }));
+      message.success(
+        is_favorite ? 'Чат добавлен в избранное.' : 'Чат убран из избранного.'
+      );
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { detail?: string } } };
+      message.error(err.response?.data?.detail ?? 'Не удалось изменить избранное для чата.');
+    }
   },
 
   fetchSessionSettings: async (sessionId) => {

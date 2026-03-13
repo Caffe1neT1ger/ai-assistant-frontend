@@ -1,0 +1,12 @@
+﻿
+> ai-agent-frontend@0.1.0 build
+> tsc -b && vite build
+
+node.exe : Эта программа заблокирована групповой политикой. За дополнительными сведениями обращайтесь к системному адми
+нистратору.
+строка:1 знак:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Эта программа з...администратору.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

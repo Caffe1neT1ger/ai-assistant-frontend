@@ -20,14 +20,27 @@ api.interceptors.response.use(
   (r) => r,
   async (err) => {
     const originalRequest = err.config as InternalAxiosRequestConfig;
+    const url = originalRequest?.url || '';
+
+    // Для MFA‑операций не пытаемся рефрешить сессию и не редиректим,
+    // чтобы оставаться на соответствующей форме.
+    if (
+      url.includes('/api/v1/auth/mfa/verify') ||
+      url.includes('/api/v1/auth/mfa/enable') ||
+      url.includes('/api/v1/auth/mfa/setup')
+    ) {
+      return Promise.reject(err);
+    }
+
     if (err.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       const refreshed = await useAuthStore.getState().refreshSession();
       if (refreshed) {
         return api.request(originalRequest);
       }
+      // Считаем пользователя разлогиненным, но не делаем прямой редирект.
+      // Перенаправление выполняется через ProtectedRoute после checkAuth().
       useAuthStore.setState({ user: null, isAuthenticated: false });
-      window.location.href = '/login';
     }
     return Promise.reject(err);
   }

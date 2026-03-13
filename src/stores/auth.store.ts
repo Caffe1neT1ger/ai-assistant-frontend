@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { message } from 'antd';
 import { api } from '@/api/client';
 
 export interface User {
@@ -6,6 +7,7 @@ export interface User {
   email: string;
   name?: string;
   role: string;
+  mfaEnabled: boolean;
 }
 
 const API_BASE = () => import.meta.env.VITE_API_URL || '';
@@ -14,12 +16,13 @@ interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
   register: (email: string, password: string, name?: string) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   refreshSession: () => Promise<boolean>;
   updateProfile: (patch: { name?: string | null }) => Promise<void>;
+  setAuthenticatedUser: (user: User) => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -30,26 +33,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (email, password) => {
     set({ isLoading: true });
     try {
-      await api.post<{ token_type: string; expires_in: number }>(
+      const { data } = await api.post<{ expires_in: number; mfa_required?: boolean }>(
         '/api/v1/auth/login',
         { email, password }
       );
-      set({ isAuthenticated: true });
+      const mfaRequired = !!data.mfa_required;
+      if (mfaRequired) {
+        set({ isAuthenticated: false, isLoading: false, user: null });
+        return { mfaRequired: true };
+      }
+      // MFA не требуется — access-token уже в cookie, можно подтянуть профиль.
       let user: User | null = null;
       try {
-        const me = await api.get<{ id: string; email: string; name?: string; role?: string }>(
-          '/api/v1/users/me'
-        );
+        const me = await api.get<{
+          id: string;
+          email: string;
+          name?: string;
+          role?: string;
+          mfa_enabled?: boolean;
+        }>('/api/v1/users/me');
         user = {
           id: me.data.id,
           email: me.data.email,
           name: me.data.name,
           role: me.data.role || 'user',
+          mfaEnabled: me.data.mfa_enabled ?? false,
         };
       } catch {
-        user = { id: '', email, role: 'user' };
+        user = { id: '', email, role: 'user', mfaEnabled: false };
       }
-      set({ user, isLoading: false });
+      set({ user, isAuthenticated: true, isLoading: false });
+      return { mfaRequired: false };
     } catch (e) {
       set({ isLoading: false });
       throw e;
@@ -60,7 +74,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true });
     try {
       await api.post('/api/v1/auth/register', { email, password, name });
-      await get().login(email, password);
+      // Дальнейшие шаги (login + MFA‑мастер) выполняются на страницах.
     } finally {
       set({ isLoading: false });
     }
@@ -70,8 +84,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ user: null, isAuthenticated: false });
     try {
       await api.post('/api/v1/auth/logout');
+      message.success('Вы вышли из аккаунта.');
     } catch {
       // cookie cleared on client anyway; ignore network errors
+      message.error('Не удалось корректно завершить сессию, но вы уже вышли локально.');
     }
   },
 
@@ -87,6 +103,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await res.json();
       return true;
     } catch {
+      message.warning('Сессия истекла. Пожалуйста, войдите снова.');
       return false;
     }
   },
@@ -94,20 +111,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   checkAuth: async () => {
     set({ isLoading: true });
     try {
-      const refreshed = await get().refreshSession();
-      if (!refreshed) {
-        set({ isAuthenticated: false, user: null, isLoading: false });
-        return;
-      }
-      const me = await api.get<{ id: string; email: string; name?: string; role?: string }>(
-        '/api/v1/users/me'
-      );
+      // При первом заходе/F5 полагаемся на текущий access в HttpOnly cookie.
+      // Если токен ещё валиден, /users/me вернёт профиль, и сессия сохранится.
+      const me = await api.get<{
+        id: string;
+        email: string;
+        name?: string;
+        role?: string;
+        mfa_enabled?: boolean;
+      }>('/api/v1/users/me');
       set({
         user: {
           id: me.data.id,
           email: me.data.email,
           name: me.data.name,
           role: me.data.role || 'user',
+          mfaEnabled: me.data.mfa_enabled ?? false,
         },
         isAuthenticated: true,
         isLoading: false,
@@ -131,6 +150,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         name: data.name,
         role: data.role || 'user',
       },
+    });
+  },
+
+  setAuthenticatedUser: (user) => {
+    set({
+      user,
+      isAuthenticated: true,
+      isLoading: false,
     });
   },
 }));

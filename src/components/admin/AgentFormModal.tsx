@@ -23,12 +23,19 @@ interface AgentFormModalProps {
 export function AgentFormModal({ open, initial, onCancel, onFinish }: AgentFormModalProps) {
   const [form] = Form.useForm();
 
+  const AGENT_TYPE_OPTIONS = [
+    { label: 'Master Agent', value: 'master-agent' },
+    { label: 'LLM Agent', value: 'llm-agent' },
+    { label: 'External RAG Agent', value: 'external-rag-agent' },
+    { label: 'External AI Agent', value: 'external-ai-agent' },
+  ];
+
   const applyCloudRuTemplate = () => {
     const current = form.getFieldsValue();
     form.setFieldsValue({
       agent_id: current.agent_id || initial?.agent_id || 'agent-cloudru-ai',
       name: current.name || initial?.name || 'Cloud.ru AI Agent',
-      agent_type: current.agent_type || initial?.type || 'external',
+      agent_type: current.agent_type || initial?.type || 'external-ai-agent',
       category: current.category || initial?.category || 'external',
       required_roles: current.required_roles || initial?.required_roles || ['user', 'admin'],
       timeout: current.timeout || initial?.timeout || 90,
@@ -59,7 +66,7 @@ export function AgentFormModal({ open, initial, onCancel, onFinish }: AgentFormM
     form.setFieldsValue({
       agent_id: current.agent_id || initial?.agent_id || 'agent-rag',
       name: current.name || initial?.name || 'RAG Agent',
-      agent_type: current.agent_type || initial?.type || 'rag',
+      agent_type: current.agent_type || initial?.type || 'external-rag-agent',
       category: current.category || initial?.category || 'rag',
       required_roles: current.required_roles || initial?.required_roles || ['user', 'admin'],
       timeout: current.timeout || initial?.timeout || 60,
@@ -78,7 +85,7 @@ export function AgentFormModal({ open, initial, onCancel, onFinish }: AgentFormM
     form.setFieldsValue({
       agent_id: current.agent_id || initial?.agent_id || 'agent-confluence',
       name: current.name || initial?.name || 'Confluence/Jira Agent',
-      agent_type: current.agent_type || initial?.type || 'external',
+      agent_type: current.agent_type || initial?.type || 'external-ai-agent',
       category: current.category || initial?.category || 'atlassian',
       required_roles: current.required_roles || initial?.required_roles || ['user', 'admin'],
       timeout: current.timeout || initial?.timeout || 60,
@@ -127,7 +134,7 @@ export function AgentFormModal({ open, initial, onCancel, onFinish }: AgentFormM
             agent_id: initial?.agent_id ?? '',
             name: initial?.name ?? '',
             description: initial?.description ?? '',
-            agent_type: initial?.type ?? '',
+            agent_type: initial?.type ?? 'external-ai-agent',
             is_enabled: initial?.is_enabled ?? true,
             is_protected: initial?.is_protected ?? false,
             category: initial?.category ?? '',
@@ -159,8 +166,15 @@ export function AgentFormModal({ open, initial, onCancel, onFinish }: AgentFormM
         <Form.Item name="description" label="Описание">
           <Input.TextArea rows={2} placeholder="Описание" />
         </Form.Item>
-        <Form.Item name="agent_type" label="Тип">
-          <Input placeholder="external, internal, ..." />
+        <Form.Item
+          name="agent_type"
+          label="Тип агента"
+          rules={[{ required: true, message: 'Выберите тип' }]}
+        >
+          <Select
+            placeholder="master-agent | llm-agent | external-rag-agent | external-ai-agent"
+            options={AGENT_TYPE_OPTIONS}
+          />
         </Form.Item>
         <Form.Item name="category" label="Категория">
           <Input placeholder="Категория" />
