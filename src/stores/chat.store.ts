@@ -170,8 +170,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  sendMessage: async (sessionId, message, agentId, options) => {
-    const trimmed = message.trim();
+  sendMessage: async (sessionId, text, agentId, options) => {
+    const trimmed = text.trim();
     if (!trimmed) return;
 
     const { sessionSettingsBySession } = get();

@@ -15,7 +15,6 @@ export function RegisterPage() {
   const { register, isAuthenticated, isLoading, checkAuth } = useAuthStore();
   const [step, setStep] = useState<RegisterStep>('form');
   const [registerFlowStarted, setRegisterFlowStarted] = useState(false);
-  const [emailForMfa, setEmailForMfa] = useState<string>('');
   const [otpAuthUrl, setOtpAuthUrl] = useState<string | null>(null);
   const [mfaSecret, setMfaSecret] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -44,7 +43,6 @@ export function RegisterPage() {
     try {
       setSubmitting(true);
       setRegisterFlowStarted(true);
-      setEmailForMfa(values.email);
       // 1. Регистрируем пользователя
       await register(values.email, values.password, values.name);
       // 2. Выполняем вход для создания сессии

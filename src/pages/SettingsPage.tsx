@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Form, Input, InputNumber, Select, Switch, Typography, Button, message, Slider, Radio } from 'antd';
+import { Form, Input, Select, Typography, Button, message, Slider, Radio } from 'antd';
 import { useAppSettingsStore } from '@/stores/appSettings.store';
 import { useAuthStore } from '@/stores/auth.store';
 import type { ThemeId, LangId, StartPageId } from '@/stores/appSettings.store';

@@ -149,6 +149,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         email: data.email,
         name: data.name,
         role: data.role || 'user',
+        // mfaEnabled в ответе /users/me не приходит, поэтому сохраняем текущее значение.
+        mfaEnabled: user.mfaEnabled,
       },
     });
   },

@@ -15,7 +15,6 @@ export function LoginPage() {
   const { login, isAuthenticated, isLoading, setAuthenticatedUser, user } = useAuthStore();
   const [step, setStep] = useState<LoginStep>('credentials');
   const [loginFlowStarted, setLoginFlowStarted] = useState(false);
-  const [emailForMfa, setEmailForMfa] = useState<string>('');
   const [otpAuthUrl, setOtpAuthUrl] = useState<string | null>(null);
   const [mfaSecret, setMfaSecret] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -46,7 +45,6 @@ export function LoginPage() {
     try {
       setLoginFlowStarted(true);
       const { mfaRequired } = await login(values.email, values.password);
-      setEmailForMfa(values.email);
       if (mfaRequired) {
         // MFA уже включена — сразу просим код для входа.
         setStep('mfa-verify');
