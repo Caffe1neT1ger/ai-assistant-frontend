@@ -55,6 +55,7 @@ export function RegisterPage() {
       setMfaSecret(data.secret);
       setOtpAuthUrl(buildOtpAuthUrl(data.secret, values.email));
       setStep('mfa-setup');
+      setSubmitting(false);
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: string } } };
       message.error(err.response?.data?.detail ?? 'Ошибка регистрации');
