@@ -37,19 +37,13 @@ export function MessageList({
 
   const getAgentLabel = (msg: Message) => {
     if (msg.role !== 'assistant' || !msg.metadata) return null;
-    const { agent_id, used_agents } = msg.metadata;
-    if (!agent_id) return null;
-
-    // Если есть цепочка used_agents, скрываем служебные router-агенты
-    // (agent-master, agent-llm) и показываем только фактических исполнителей.
-    if (used_agents && used_agents.length > 0) {
-      const routerIds = new Set(['agent-master', 'agent-llm']);
-      const visible = used_agents.filter((id) => !routerIds.has(id));
-      const list = visible.length > 0 ? visible : used_agents;
-      const names = list.map((id) => agentNames[id] || id).join(', ');
-      return `Использованные агенты: ${names}`;
+    const { agent_id, routing_path, used_agents } = msg.metadata;
+    const path = routing_path?.length ? routing_path : used_agents;
+    if (path && path.length > 0) {
+      const names = path.map((id) => agentNames[id] || id).join(' → ');
+      return `Маршрут: ${names}`;
     }
-
+    if (!agent_id) return null;
     return `Агент: ${agentNames[agent_id] || agent_id}`;
   };
 

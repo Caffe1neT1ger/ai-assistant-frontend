@@ -1,7 +1,13 @@
 import { create } from 'zustand';
 import { message } from 'antd';
 import { api } from '@/api/client';
-import { streamChatMessage } from '@/api/streaming';
+import { streamChatMessage, type StreamChatMetadata } from '@/api/streaming';
+
+/** Текст ошибки из ответа API (формат 3.1: message / legacy detail). */
+function apiErrorMessage(e: unknown, fallback: string): string {
+  const err = e as { response?: { data?: { detail?: string; message?: string } } };
+  return err.response?.data?.message ?? err.response?.data?.detail ?? fallback;
+}
 
 export interface Session {
   id: string;
@@ -28,6 +34,8 @@ export interface SessionSettings {
 export interface MessageMetadata {
   agent_id?: string;
   used_agents?: string[];
+  /** Полная цепочка agent_id от оркестрации до исполнителя */
+  routing_path?: string[];
 }
 
 export interface Message {
@@ -210,6 +218,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           role: string;
           content: string;
           session_id: string;
+          metadata?: MessageMetadata | null;
         }>('/api/v1/chat/messages', {
           session_id: sessionId,
           message: trimmed,
@@ -222,7 +231,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           role: data.role,
           content: data.content,
           created_at: new Date().toISOString(),
-          metadata: (data as { metadata?: MessageMetadata }).metadata,
+          metadata: data.metadata ?? undefined,
         };
         set((s) => {
           const list = s.messagesBySession[sessionId] ?? [];
@@ -242,13 +251,20 @@ export const useChatStore = create<ChatState>((set, get) => ({
           };
         });
       } catch (e: unknown) {
-        set((s) => ({
-          sendingBySession: { ...s.sendingBySession, [sessionId]: false },
-        }));
-        const err = e as { response?: { data?: { detail?: string } } };
+        set((s) => {
+          const list = s.messagesBySession[sessionId] ?? [];
+          const filtered = list.filter((m) => m.id !== userMsg.id);
+          return {
+            sendingBySession: { ...s.sendingBySession, [sessionId]: false },
+            messagesBySession: { ...s.messagesBySession, [sessionId]: filtered },
+            messagesTotalBySession: {
+              ...s.messagesTotalBySession,
+              [sessionId]: Math.max(0, (s.messagesTotalBySession[sessionId] ?? 0) - 1),
+            },
+          };
+        });
         message.error(
-          err.response?.data?.detail ??
-            'Не удалось отправить сообщение. Попробуйте ещё раз.'
+          apiErrorMessage(e, 'Не удалось отправить сообщение. Попробуйте ещё раз.')
         );
       }
       return;
@@ -326,10 +342,39 @@ export const useChatStore = create<ChatState>((set, get) => ({
         {
           signal: controller.signal,
           onChunk: upsertAssistant,
+          onDone: (meta: StreamChatMetadata | null | undefined) => {
+            if (!meta) return;
+            set((s) => {
+              const list = s.messagesBySession[sessionId] ?? [];
+              const idx = list.findIndex((m) => m.id === assistantId);
+              if (idx === -1) return s;
+              const nextList = list.map((m, i) =>
+                i === idx
+                  ? { ...m, metadata: meta as MessageMetadata }
+                  : m
+              );
+              return {
+                messagesBySession: { ...s.messagesBySession, [sessionId]: nextList },
+              };
+            });
+          },
         }
       );
     } catch (e: unknown) {
-      message.error('Ошибка при потоковой генерации ответа. Попробуйте ещё раз.');
+      message.error(
+        apiErrorMessage(e, 'Ошибка при потоковой генерации ответа. Попробуйте ещё раз.')
+      );
+      set((s) => {
+        const list = s.messagesBySession[sessionId] ?? [];
+        const filtered = list.filter((m) => m.id !== userMsg.id && m.id !== assistantId);
+        return {
+          messagesBySession: { ...s.messagesBySession, [sessionId]: filtered },
+          messagesTotalBySession: {
+            ...s.messagesTotalBySession,
+            [sessionId]: Math.max(0, (s.messagesTotalBySession[sessionId] ?? 0) - 2),
+          },
+        };
+      });
     } finally {
       set((s) => ({
         sendingBySession: { ...s.sendingBySession, [sessionId]: false },

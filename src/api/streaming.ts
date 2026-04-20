@@ -12,10 +12,17 @@ export interface StreamChatParams {
   options?: Record<string, unknown> | null;
 }
 
+export interface StreamChatMetadata {
+  agent_id?: string;
+  routing_path?: string[];
+  used_agents?: string[];
+}
+
 export interface StreamChatCallbacks {
   signal: AbortSignal;
   onChunk: (accumulatedContent: string) => void;
-  onDone?: () => void;
+  /** Вызывается после последнего SSE-кадра; metadata приходит из event: done (маршрут агентов). */
+  onDone?: (metadata?: StreamChatMetadata | null) => void;
   onError?: (err: unknown) => void;
 }
 
@@ -41,14 +48,31 @@ export async function streamChatMessage(
       signal,
     });
 
-    if (!response.ok || !response.body) {
-      throw new Error('Streaming request failed');
+    if (!response.ok) {
+      let detail = `Ошибка сервера (${response.status})`;
+      try {
+        const errJson = (await response.json()) as { message?: string; error?: string };
+        if (errJson?.message) {
+          detail = errJson.message;
+        }
+      } catch {
+        /* тело не JSON */
+      }
+      const e = new Error(detail) as Error & {
+        response?: { data?: { message?: string } };
+      };
+      e.response = { data: { message: detail } };
+      throw e;
+    }
+    if (!response.body) {
+      throw new Error('Пустое тело потокового ответа');
     }
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
     let accumulated = '';
+    let lastMetadata: StreamChatMetadata | null | undefined;
 
     while (true) {
       const { value, done } = await reader.read();
@@ -64,7 +88,11 @@ export async function streamChatMessage(
           const payload = JSON.parse(dataLine.slice(6).trim()) as {
             content?: string;
             done?: boolean;
+            metadata?: StreamChatMetadata;
           };
+          if (payload.metadata) {
+            lastMetadata = payload.metadata;
+          }
           if (payload.content) {
             accumulated += payload.content;
             onChunk(accumulated);
@@ -74,11 +102,12 @@ export async function streamChatMessage(
         }
       }
     }
-    onDone?.();
+    onDone?.(lastMetadata);
   } catch (err) {
     if ((err as { name?: string })?.name === 'AbortError') {
       return;
     }
     onError?.(err);
+    throw err;
   }
 }
