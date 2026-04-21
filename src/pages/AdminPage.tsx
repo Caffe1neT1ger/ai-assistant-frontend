@@ -18,22 +18,38 @@ export function AdminPage() {
           {
             key: 'agents',
             label: 'Агенты',
-            children: <AdminAgentsTab />,
+            children: (
+              <div className={styles.tabPaneScroll}>
+                <AdminAgentsTab />
+              </div>
+            ),
           },
           {
             key: 'users',
             label: 'Пользователи',
-            children: <AdminUsersTab />,
+            children: (
+              <div className={styles.tabPaneScroll}>
+                <AdminUsersTab />
+              </div>
+            ),
           },
           {
             key: 'rules',
-            label: 'Правила маршрутизации',
-            children: <AdminRoutingRulesTab />,
+            label: 'Мастер агент',
+            children: (
+              <div className={styles.tabPaneScroll}>
+                <AdminRoutingRulesTab />
+              </div>
+            ),
           },
           {
             key: 'audit',
             label: 'Аудит',
-            children: <AdminAuditTab />,
+            children: (
+              <div className={styles.tabPaneScroll}>
+                <AdminAuditTab />
+              </div>
+            ),
           },
         ]}
         className={styles.tabs}

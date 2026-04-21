@@ -17,3 +17,9 @@
 .tabs :global(.ant-tabs-nav::before) {
   border-color: var(--color-border);
 }
+
+.tabPaneScroll {
+  max-height: calc(100vh - 260px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
